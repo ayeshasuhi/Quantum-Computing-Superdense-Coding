@@ -10,11 +10,11 @@ references.bib – Bibliography.
 results_0426062334/ – Generated simulation figures.
 
 #Requirements
-Python 
-Qiskit 2.5.2,
-Qiskit Aer 0.17.2,
-NumPy
-Matplotlib
+##Python 
+##Qiskit 2.5.2,
+##Qiskit Aer 0.17.2,
+##NumPy
+##Matplotlib
 
 #Run
 After completing the required TODO sections, run:
