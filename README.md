@@ -7,7 +7,6 @@ Superdense Coding with a Weakly Entangled Pair using Python and Qiskit, explorin
 3. assignment-report_0426062334.tex – LaTeX report.
 4. eee6516report.sty – Report style file.
 5. references.bib – Bibliography.
-6. results_0426062334/ – Generated simulation figures.
 
 ### Requirements
 1. Python 3.13.18
