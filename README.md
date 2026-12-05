@@ -10,13 +10,14 @@ Superdense Coding with a Weakly Entangled Pair using Python and Qiskit, explorin
 6. results_0426062334/ – Generated simulation figures.
 
 ### Requirements
-1. Python 
-2. Qiskit 2.5.2,
-3. Qiskit Aer 0.17.2,
-4. NumPy
-5. Matplotlib
+1. Python 3.13.18
+2. Qiskit 2.5.2
+3. Qiskit Aer 0.17.2
+4. NumPy 2.4.6
+5. Matplotlib 3.10.0
 
 ### Run
+Make sure assignment_skeleton_0426062334.py and eee6516_helpers.py are in the same directory. eee6516_helpers.py is the provided course helper module and should not be modified.
 After completing the required TODO sections, run:
 assignment_skeleton_0426062334.py
 
