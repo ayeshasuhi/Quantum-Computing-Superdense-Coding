@@ -2,8 +2,8 @@
 Superdense Coding with a Weakly Entangled Pair using Python and Qiskit, exploring how weak entanglement affects information transmission and how noise influences the results.
 
 # Files
-## assignment_skeleton_0426062334.py – Main simulation program.
-## eee6516_helpers.py – Provided helper functions.
+1. assignment_skeleton_0426062334.py – Main simulation program.
+2. eee6516_helpers.py – Provided helper functions.
 ## assignment-report_0426062334.tex – LaTeX report.
 ## eee6516report.sty – Report style file.
 ## references.bib – Bibliography.
