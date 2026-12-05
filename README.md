@@ -1,24 +1,24 @@
 # Quantum Computing-Superdense Coding Simulation
 Superdense Coding with a Weakly Entangled Pair using Python and Qiskit, exploring how weak entanglement affects information transmission and how noise influences the results.
 
-# Files
+### Files
 1. assignment_skeleton_0426062334.py – Main simulation program.
 2. eee6516_helpers.py – Provided helper functions.
-## assignment-report_0426062334.tex – LaTeX report.
-## eee6516report.sty – Report style file.
-## references.bib – Bibliography.
-## results_0426062334/ – Generated simulation figures.
+3. assignment-report_0426062334.tex – LaTeX report.
+4. eee6516report.sty – Report style file.
+5. references.bib – Bibliography.
+6. results_0426062334/ – Generated simulation figures.
 
-# Requirements
-## Python 
-## Qiskit 2.5.2,
-## Qiskit Aer 0.17.2,
-## NumPy
-## Matplotlib
+### Requirements
+1. Python 
+2. Qiskit 2.5.2,
+3. Qiskit Aer 0.17.2,
+4. NumPy
+5. Matplotlib
 
-#Run
+### Run
 After completing the required TODO sections, run:
-python assignment_skeleton_0426062334.py
+assignment_skeleton_0426062334.py
 
-#Reproducibility
+### Reproducibility
 The assigned random seed is 90843. Software versions and simulation outputs should be checked against the actual execution environment.
