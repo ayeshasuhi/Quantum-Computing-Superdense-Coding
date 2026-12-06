@@ -1,0 +1,599 @@
+ 
+
+
+
+%% EEE 6516 -- Midterm simulation assignment report (individual, at most 4 pages)
+%% Compile with pdfLaTeX (or LuaLaTeX) + Biber, locally or on Overleaf.
+%% Figures are read from results_0426062334/ (written by the simulation script).
+\documentclass[11pt]{article}
+\usepackage[final]{eee6516report}   % use [guidance] while drafting
+
+\usepackage{subcaption}
+
+\graphicspath{{results_0426062334/}}
+
+ 
+\addbibresource{bibliography.bib}
+
+% Marks text you must still write yourself (prints in red).
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+
+\reportkind{Midterm simulation assignment}
+\reporttitle{Superdense Coding over a Weakly Entangled Pair}
+\addmember{Ayesha Binte Awal}{0426062334}
+\reportrepo{https://github.com/ayeshasuhi/Quantum-Computing-Superdense-Coding}
+\reportdate{\today}
+
+\begin{document}
+\makereporttitle
+
+%% ------------------------------------------------------------------
+\section{Problem and personal parameters}\label{sec:problem}
+Superdense coding in the course uses the maximally entangled
+state $\ket{\Phi^+}$. Here Alice and Bob instead share the weakly entangled
+resource $\ket{R_\alpha}=\cos\alpha\ket{00}+\sin\alpha\ket{11}$ (qubit~0
+Alice, qubit~1 Bob) with $\alpha\neq\pi/4$. Alice applies $Z^{b_0}X^{b_1}$ to
+qubit~0 ($X$ first); Bob applies CNOT$_{0\to1}$, then $H$ on qubit~0, and reads
+$b_0b_1$ in textbook order (qubit~0 leftmost)~\cite{nielsen2010quantum,bennett1992}. I study how the decoding
+degrades with the weak entanglement and with gate noise.
+ 
+\begin{center}
+\small
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+Student ID & Family & $\alpha$ & Message & Shots $N$ & Seed & $p$\\
+\midrule
+0426062334 & S (superdense coding) & $\pi/8$ & \bitstr{00} & 4000 & 90843 & 0.02\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+ 
+\section{Analytical Prediction}
+\label{sec:prediction}
+
+Alice and Bob share the resource state
+ \( |R_\alpha\rangle=\cos\alpha|00\rangle+\sin\alpha|11\rangle, \alpha=\frac{\pi}{8}. \)
+Using the Bell-state basis commonly used to describe superdense coding~\cite{bennett1992}
+\[
+|\Phi^+\rangle=(|00\rangle+|11\rangle)/\sqrt{2},
+|\Phi^-\rangle=(|00\rangle-|11\rangle)/\sqrt{2}
+\]
+the resource state becomes
+\(
+|R_\alpha\rangle
+=A|\Phi^+\rangle+B|\Phi^-\rangle,
+\)
+where
+\(
+A=(\cos\alpha+\sin\alpha)/\sqrt{2},
+B=(\cos\alpha-\sin\alpha)/\sqrt{2}.
+\)
+\\
+Alice encodes message \(b_0b_1\) by applying
+\(Z^{b_0}X^{b_1}\), with \(X\) applied first.
+Bob decodes using CNOT (qubit 0 as control and qubit 1
+as target), followed by a Hadamard gate on qubit 0.
+\\
+The ideal decoded outcomes for the four messages are:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{c|c|c}
+\hline
+Sent message & Correct outcome & Wrong outcome \\
+\hline
+00 & \(00\) with probability \(A^2\)
+   & \(10\) with probability \(B^2\) \\
+01 & \(01\) with probability \(A^2\)
+   & \(11\) with probability \(B^2\) \\
+10 & \(10\) with probability \(A^2\)
+   & \(00\) with probability \(B^2\) \\
+11 & \(11\) with probability \(A^2\)
+   & \(01\) with probability \(B^2\) \\
+\hline
+\end{tabular}
+\caption{Predicted decoded outcomes for all messages.}
+\label{tab:analytical-prediction}
+\end{table}
+
+All other outcomes have zero probability in the ideal circuit.
+Therefore, the success and error probabilities are
+\[
+P_{\mathrm{success}}
+=A^2=\frac{1+\sin(2\alpha)}{2},
+\qquad
+P_{\mathrm{error}}
+=B^2=\frac{1-\sin(2\alpha)}{2}.
+\]
+\\
+For the assigned angle \(\alpha=\pi/8\), \qquad
+\(
+P_{\mathrm{success}}=0.853553,
+\qquad
+P_{\mathrm{error}}=0.146447.
+\)
+\\
+For message \(00\) and \(N=4000\) shots, the expected
+measurement counts are approximately 3414 for \(00\)
+and 586 for \(10\). The other outcomes have zero
+probability in the ideal circuit. The incorrect outcome always has the first bit flipped
+while the second bit remains unchanged. This occurs
+because the \(|\Phi^-\rangle\) component produces the
+first-bit error after decoding.
+
+At \(\alpha=0\), the resource state becomes the separable
+state \(|00\rangle\), giving
+\(
+P_{\mathrm{success}}=P_{\mathrm{error}}=\frac{1}{2}.
+\) The bit \(b_1\) is still
+decoded correctly, while \(b_0\) is effectively a coin flip.
+At \(\alpha=\pi/4\), the resource is maximally entangled
+and \(P_{\mathrm{success}}=1\).  
+\\
+Finally, since \(\sin(\pi-2\alpha)=\sin(2\alpha)\),
+\[
+P_{\mathrm{success}}(\alpha)
+=
+P_{\mathrm{success}}\left(\frac{\pi}{2}-\alpha\right).
+\]
+Thus,  
+the angles \(\alpha\) and \(\pi/2-\alpha\) give the
+same success probability. Thus, \(\alpha=3\pi/8\)
+also gives \(P_{\mathrm{succ}}=0.853553\).
+
+
+ 
+
+%% ------------------------------------------------------------------
+\section{Simulation method}\label{sec:method}
+\paragraph{Circuit.}
+Preparation uses two gates: $R_y(2\alpha)$ on qubit~0 gives
+$\cos\alpha\ket0+\sin\alpha\ket1$, and CNOT$_{0\to1}$ copies the basis value to
+qubit~1, giving $\cos\alpha\ket{00}+\sin\alpha\ket{11}$. Encoding applies $X$
+(if $b_1=1$) and then $Z$ (if $b_0=1$) to qubit~0; decoding is CNOT$_{0\to1}$
+followed by $H$ on qubit~0; clbit~0 records qubit~0 ($b_0$) and clbit~1 records qubit~1 ($b_1$).
+Figure 1. shows the circuit; for my message \bitstr{00} the encoding stage is the identity.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.8\linewidth]{circuit_message11.png}
+\caption{Superdense-coding circuit for $\alpha=\pi/8$: preparation of $\ket{R_\alpha}$
+($R_y(2\alpha)=R_y(\pi/4)$ and CNOT), Alice's encoding $Z^{b_0}X^{b_1}$ (drawn for message
+\bitstr{11} so that both gates appear), and Bob's decoding and measurement.}
+\label{fig:circuit}
+\end{figure}
+
+\paragraph{Exact check and sampling.}
+Exact distributions come from \pkg{Statevector} with \texttt{reverse\_qargs()}, which puts
+qubit~0 leftmost. Sampling uses \pkg{Qiskit Aer} through the course helper \texttt{run\_counts},
+which transpiles at optimisation level~0 and reverses Qiskit's keys to textbook order. Success
+probability is $\hat P=k/N$ with standard error $\sqrt{\hat P(1-\hat P)/N}$ (error bars throughout).
+Seeds follow the sheet rule (first run $90843$, $+1$ per further run): $90843$--$90846$ for the four
+messages, $90847$--$90851$ for the $\alpha$ sweep, $90852$--$90859$ for the shot sweep and
+$90860$--$90863$ for the noise study.
+
+\paragraph{Noise model.}
+Real near-term devices are noisy, and gate errors limit how reliably circuits run~\cite{preskill2018quantum},
+so gate noise is simulated with the course model: depolarising error of rate $r$ after every
+one-qubit gate and every two-qubit gate (with probability $r$ the gate's qubits are replaced by a
+completely random state)~\cite{qiskitaer_noise}; measurement is ideal.
+Exact noisy values use the helper's density-matrix routine. Environment: Python 3.12.7, Qiskit
+2.5.2, Qiskit Aer 0.17.2, NumPy 2.5.3.
+
+
+%% ------------------------------------------------------------------
+\section{Results and verification}\label{sec:results}
+\Cref{tab:msgs} gives the four decoded distributions at $\alpha=\pi/8$ ($N=4000$ each). Only the
+predicted wrong string ever appears, and every success probability is within $1.5$ standard
+errors of $0.853553$.
+
+\begin{table}[h]
+\centering\small
+\caption{Four messages at $\alpha=\pi/8$, $N=4000$, ideal gates. Counts are for the correct / wrong
+string; $z=(\hat P-P_{\mathrm{exact}})/\mathrm{SE}$ with $P_{\mathrm{exact}}=0.853553$.}
+\label{tab:msgs}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+Message & Seed & Correct / wrong & Counts & $\hat P_{\mathrm{succ}}\pm\mathrm{SE}$ & $\hat P_{\mathrm{err}}\pm\mathrm{SE}$ & $z$\\
+\midrule
+\bitstr{00} & 90843 & \bitstr{00} / \bitstr{10} & 3427 / 573 & $0.8568\pm0.0055$ & $0.1432\pm0.0055$ & $+0.58$\\
+\bitstr{01} & 90844 & \bitstr{01} / \bitstr{11} & 3380 / 620 & $0.8450\pm0.0057$ & $0.1550\pm0.0057$ & $-1.49$\\
+\bitstr{10} & 90845 & \bitstr{10} / \bitstr{00} & 3420 / 580 & $0.8550\pm0.0056$ & $0.1450\pm0.0056$ & $+0.26$\\
+\bitstr{11} & 90846 & \bitstr{11} / \bitstr{01} & 3419 / 581 & $0.8548\pm0.0056$ & $0.1452\pm0.0056$ & $+0.21$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:alpha} and \cref{fig:alpha} show message \bitstr{00} over the five required angles.
+All sampled points follow $(1+\sin2\alpha)/2$: the values at $\pi/8$ and $3\pi/8$ agree, and
+both $\alpha=0$ and $\alpha=\pi/2$ give about $1/2$. At $\alpha=\pi/4$ all $4000$ shots were
+correct, so the standard error formula returns zero (a 95\,\% upper bound on the error
+probability is about $3/N\approx 7.5\times10^{-4}$).
+
+\begin{table}[h]
+\centering\small
+\caption{Message \bitstr{00} versus $\alpha$, $N=4000$, ideal gates.}
+\label{tab:alpha}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$\alpha$ & Seed & Counts \bitstr{00} / \bitstr{10} & $\hat P_{\mathrm{succ}}\pm\mathrm{SE}$ & Exact & $z$\\
+\midrule
+$0$      & 90847 & 1992 / 2008 & $0.4980\pm0.0079$ & 0.500000 & $-0.25$\\
+$\pi/8$  & 90848 & 3421 / 579  & $0.8552\pm0.0056$ & 0.853553 & $+0.30$\\
+$\pi/4$  & 90849 & 4000 / 0    & $1.0000\pm0.0000$ & 1.000000 & --\\
+$3\pi/8$ & 90850 & 3394 / 606  & $0.8485\pm0.0057$ & 0.853553 & $-0.89$\\
+$\pi/2$  & 90851 & 2041 / 1959 & $0.5102\pm0.0079$ & 0.500000 & $+1.30$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}
+  \includegraphics[width=\linewidth]{success_vs_alpha.png}
+  \caption{Success probability against $\alpha$.}\label{fig:alpha}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+  \includegraphics[width=\linewidth]{error_vs_shots.png}
+  \caption{Sampling error against $N$ ($\alpha=\pi/8$).}\label{fig:shots}
+\end{subfigure}
+\caption{Verification against the analytic prediction.}
+\end{figure}
+
+For the shot sweep (\cref{fig:shots}, $N=100$ to $16000$, one run per $N$) the standard
+error follows $\sqrt{P(1-P)/N}$, i.e.\ falls as $1/\sqrt N$, and the observed errors
+$|\hat P-P_{\mathrm{exact}}|$ lie at or below it ($0.0336$ at $N=100$, $0.00005$ at $N=16000$).
+Single-run errors scatter below the line, as expected for one draw per $N$.
+\emph{Verdict:} all $z$-scores satisfy $|z|<2$, so the simulations agree with the prediction
+within the expected statistical spread.
+
+%% ------------------------------------------------------------------
+\section{Non-ideal study}\label{sec:noise}
+\Cref{tab:noise} and \cref{fig:noise} show message \bitstr{00} at $\alpha=\pi/8$ with
+depolarising gate noise at rates $0,p/2,p,2p$ ($N=4000$). Sampled values agree with the exact
+density-matrix values ($|z|\le1.8$). Gate noise also produces the strings \bitstr{01} and
+\bitstr{11}, which never occur without it, so it can flip $b_1$ as well as $b_0$. The
+last column is exact only and serves as a full-entanglement ($\alpha=\pi/4$) reference.
+
+\begin{table}[h]
+\centering\small
+\caption{Message \bitstr{00}, $\alpha=\pi/8$, $N=4000$. Counts are \bitstr{00}/\bitstr{01}/\bitstr{10}/\bitstr{11}.
+Loss $=P_{\mathrm{succ}}(0)-P_{\mathrm{succ}}(r)$ at $\alpha=\pi/8$ (exact).}
+\label{tab:noise}
+\begin{tabular}{@{}cclccccc@{}}
+\toprule
+Rate $r$ & Seed & Counts & $\hat P_{\mathrm{succ}}\pm\mathrm{SE}$ & Exact & $z$ & Loss & Exact, $\alpha=\pi/4$\\
+\midrule
+$0$      & 90860 & 3373/0/627/0     & $0.8433\pm0.0057$ & 0.853553 & $-1.79$ & 0.000000 & 1.000000\\
+$p/2$    & 90861 & 3349/12/621/18   & $0.8373\pm0.0058$ & 0.834647 & $+0.45$ & 0.018906 & 0.975323\\
+$p$      & 90862 & 3269/40/646/45   & $0.8173\pm0.0061$ & 0.816206 & $+0.17$ & 0.037347 & 0.951284\\
+$2p$     & 90863 & 3117/77/728/78   & $0.7792\pm0.0066$ & 0.780689 & $-0.22$ & 0.072864 & 0.905073\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.42\linewidth]{noise_study.png}
+\caption{Success probability of message \bitstr{00} at $\alpha=\pi/8$ against the gate error
+rate (sampled with error bars; exact noisy values dashed; exact $\alpha=\pi/4$ reference dotted).}
+\label{fig:noise}
+\end{figure}
+
+
+%% ------------------------------------------------------------------
+\section{Discussion}\label{sec:discussion}
+The results show that decoding performance of superdense coding depends on both the entanglement of the resource and the gate noise. At $\alpha=\pi/8$ the ideal success
+probability is $0.853553$, so even with perfect gates $14.64\,\%$ of messages are decoded wrongly, whereas
+$\alpha=\pi/4$ gives $1$. Gate noise at $p/2$, $p$ and $2p$ lowers the exact success probability to $0.834647$,
+$0.816206$ and $0.780689$ (\cref{tab:noise}), i.e.\ by a further $0.0189$, $0.0373$ ($3.73$ points at the assigned
+$p$) and $0.0729$. Over the tested range weak entanglement is the larger loss: the gate-error loss is about a quarter
+of it at $p$ and about half at $2p$. The two do not simply add: with $\alpha=\pi/4$ the same noise costs more ($0.0487$ at $p$), consistent with
+depolarising noise pulling the output towards $1/4$, though maximal entanglement still helps ($0.905073$ against
+$0.780689$ at $r=0.04$).
+
+The mechanisms also differ in which bits they affect. Weak entanglement gives only \bitstr{00} and \bitstr{10} for
+message \bitstr{00}, so only $b_0$ can fail; gate noise adds \bitstr{01} and \bitstr{11} ($40$ and $45$ counts at $r=p$),
+giving error rates of $0.173$ for $b_0$ and $0.021$ for $b_1$.
+
+All sampled values agree with the exact ones (largest $\abs{z}=1.79$), and the sampling error falls as $1/\sqrt N$
+(\cref{fig:shots}). Limitations: each setting is a single seeded run, the standard error is zero at $\alpha=\pi/4$, and the
+noise model (depolarising gates, ideal measurement) omits readout errors and decoherence of real hardware.
+
+%% ------------------------------------------------------------------
+\begin{statement}{Reproducibility statement}
+The simulation was implemented in Python 3.12.7 using Qiskit 2.5.2,
+Qiskit Aer 0.17.2, NumPy 2.5.3, and Matplotlib 3.10.0.
+The main program is \texttt{assignment\_skeleton\_0426062334.py},
+and it uses the provided helper module
+\texttt{eee6516\_helpers.py}. Both files must be placed in the
+same directory.
+
+The simulation uses the assigned parameters: student ID
+0426062334, entanglement angle $\alpha=\pi/8$, input message
+\texttt{00}, 4000 shots, random seed 90843, and depolarizing
+error rate $p=0.02$. Additional runs use incremented random
+seeds, as described in the simulation method.
+
+The simulation produces three figures:
+\texttt{success\_vs\_alpha.png},
+\texttt{error\_vs\_shots.png}, and
+\texttt{noise\_study.png}. The source code, helper module,
+report, bibliography, and generated figures are maintained
+in the associated GitHub repository.
+\end{statement}
+ 
+
+\begin{statement}{Generative-AI statement}
+\begin{enumerate}[nosep, label=(\alph*)]
+  \item Parts completed without generative AI: The analytical
+  predictions (Section~\ref{sec:prediction}) and discussion
+  (Section~\ref{sec:discussion}) were completed independently.
+
+  \item Tools used and purpose: Claude was used to assist with
+  Python and LaTeX coding and debugging. ChatGPT was used for
+  language improvement and LaTeX formatting and styling.
+  
+\end{enumerate}
+\end{statement}
+
+\nocite{*}
+\printbibliography
+
+\end{document}
+
+
+
+
+%% ------------------------------------------------------------------
+\section{Discussion}\label{sec:discussion}
+\paragraph{Agreement.}
+Every sampled value agrees with the prediction: the largest $\abs{z}$ is $1.79$ (noise study, $r=0$), so no
+deviation exceeds the expected shot noise. The sampling error follows $\sqrt{P(1-P)/N}$ and falls as
+$1/\sqrt N$ (\cref{fig:shots}); single runs scatter around that line, as expected for one draw per $N$.
+The ideal simulations therefore confirm $P_{\mathrm{succ}}=(1+\sin2\alpha)/2$, its symmetry about
+$\alpha=\pi/4$, and the single wrong string with $b_0$ flipped.
+
+\paragraph{Weak entanglement versus gate errors.}
+Weak entanglement costs $0.1464$ at $\alpha=\pi/8$ even with perfect gates. Gate noise at rates $p/2,p,2p$ costs only
+$0.0189$, $0.0373$ and $0.0729$ (\cref{tab:noise}): at my $p=0.02$ about a quarter of the entanglement loss, and at
+$2p$ about half of it. The gate-error loss grows almost linearly, by about $1.9\,r$, so by this trend the two would
+become comparable only near $r\approx0.08$, well outside the tested range. The two losses are not independent:
+with full entanglement ($\alpha=\pi/4$) the same noise costs more ($0.0487$ at $r=p$, against $0.0373$ at $\pi/8$).
+This is consistent with depolarising noise pulling the decoded distribution towards the uniform value $1/4$, so a
+state that is already degraded has less left to lose.
+
+\paragraph{Which bits fail.}
+Weak entanglement flips only $b_0$ (only \bitstr{10} appears), whereas gate noise also flips $b_1$. At $r=p$ I
+observe $40$ counts of \bitstr{01} and $45$ of \bitstr{11}, giving error rates of $0.173$ for $b_0$ and $0.021$ for
+$b_1$. Message \bitstr{00} passes through only four noisy gates (R$_y$, CNOT, CNOT, $H$); messages containing a $1$
+add $X$ or $Z$ gates and would be expected to lose more.
+
+\paragraph{Limitation.}
+Each setting is a single seeded run, so agreement within $2\sigma$ is one draw per point and the shot-sweep
+errors are noisy; repeating over many seeds would test the error bars properly. In addition, the normal-approximation
+standard error gives zero at $\alpha=\pi/4$ (all shots correct), and the depolarising model ignores readout errors and
+coherent gate errors present on real hardware.
+
+
+
+
+\section{Analytical Prediction}
+
+\subsection{Initial Shared State}
+
+The shared resource state is
+\[
+|R_\alpha\rangle
+= \cos\alpha|00\rangle+\sin\alpha|11\rangle,
+\qquad \alpha=\frac{\pi}{8}.
+\]
+
+Let \(c=\cos\alpha\) and \(s=\sin\alpha\). Qubit 0 belongs to Alice, and qubit 1 belongs to Bob.
+
+\subsection{Bell-Basis Representation}
+
+The Bell states are
+\[
+|\Phi^\pm\rangle=\frac{|00\rangle\pm|11\rangle}{\sqrt{2}},
+\qquad
+|\Psi^\pm\rangle=\frac{|01\rangle\pm|10\rangle}{\sqrt{2}}.
+\]
+
+Using these definitions,
+\[
+|R_\alpha\rangle
+=\frac{c+s}{\sqrt{2}}|\Phi^+\rangle
++\frac{c-s}{\sqrt{2}}|\Phi^-\rangle.
+\]
+
+Define
+\[
+A=\frac{c+s}{\sqrt{2}},
+\qquad
+B=\frac{c-s}{\sqrt{2}}.
+\]
+
+Therefore,
+\[
+|R_\alpha\rangle=A|\Phi^+\rangle+B|\Phi^-\rangle.
+\]
+
+\subsection{Message Encoding and Decoding}
+
+Alice encodes message \(b_0b_1\) by applying
+\(Z^{b_0}X^{b_1}\), with \(X\) applied first.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{c|c}
+\hline
+Message & Alice's operation \\
+\hline
+00 & \(I\) \\
+01 & \(X\) \\
+10 & \(Z\) \\
+11 & \(ZX\) \\
+\hline
+\end{tabular}
+\caption{Encoding operations}
+\end{table}
+
+Bob applies CNOT (qubit 0 as control and qubit 1 as target), followed by a Hadamard gate on qubit 0, and measures both qubits.
+
+\subsection{Decoded Probabilities}
+
+The ideal decoded probabilities for all four messages are:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{c|c|c}
+\hline
+Sent message & Correct outcome & Wrong outcome \\
+\hline
+00 & \(00: A^2\) & \(10: B^2\) \\
+01 & \(01: A^2\) & \(11: B^2\) \\
+10 & \(10: A^2\) & \(00: B^2\) \\
+11 & \(11: A^2\) & \(01: B^2\) \\
+\hline
+\end{tabular}
+\caption{Ideal decoded outcomes}
+\end{table}
+
+All other outcomes have zero probability. Thus,
+\[
+P_{\mathrm{success}}=A^2
+=\frac{1+\sin(2\alpha)}{2},
+\]
+\[
+P_{\mathrm{error}}=B^2
+=\frac{1-\sin(2\alpha)}{2}.
+\]
+
+\[
+P_{\mathrm{success}}+P_{\mathrm{error}}=1.
+\]
+
+\subsection{Numerical Results for \(\alpha=\pi/8\)}
+
+Since \(\sin(\pi/4)=\sqrt{2}/2\),
+
+\[
+P_{\mathrm{success}}
+=\frac{1+\sqrt{2}/2}{2}
+=0.853553,
+\]
+
+\[
+P_{\mathrm{error}}
+=\frac{1-\sqrt{2}/2}{2}
+=0.146447.
+\]
+
+For the assigned message \(00\), the expected measurement results for \(N=4000\) shots are:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{c|c|c}
+\hline
+Measurement & Probability & Expected count \\
+\hline
+00 & 0.853553 & 3414 \\
+10 & 0.146447 & 586 \\
+01 & 0 & 0 \\
+11 & 0 & 0 \\
+\hline
+\end{tabular}
+\caption{Theoretical results for message 00}
+\end{table}
+
+These counts are theoretical expectations, not sampled simulation results.
+
+\subsection{Possible Incorrect Outcome}
+
+For message \(00\), the only incorrect outcome is \(10\). Generally, the first bit is flipped while the second bit remains unchanged. This occurs because the resource state contains both \(|\Phi^+\rangle\) and \(|\Phi^-\rangle\) components.
+
+\subsection{Special Case: \(\alpha=0\)}
+
+At \(\alpha=0\),
+\[
+|R_0\rangle=|00\rangle,
+\]
+which is a separable state. Therefore,
+\[
+P_{\mathrm{success}}=\frac{1}{2},
+\qquad
+P_{\mathrm{error}}=\frac{1}{2}.
+\]
+
+\subsection{Comparison of \(\alpha\) and \(\pi/2-\alpha\)}
+
+The success probabilities are
+\[
+P_{\mathrm{success}}(\alpha)
+=\frac{1+\sin(2\alpha)}{2},
+\]
+and
+\[
+P_{\mathrm{success}}\left(\frac{\pi}{2}-\alpha\right)
+=\frac{1+\sin(\pi-2\alpha)}{2}.
+\]
+
+Since \(\sin(\pi-2\alpha)=\sin(2\alpha)\),
+\[
+\boxed{
+P_{\mathrm{success}}(\alpha)
+=P_{\mathrm{success}}\left(\frac{\pi}{2}-\alpha\right)
+}
+\]
+
+For \(\alpha=\pi/8\), the complementary angle is \(3\pi/8\). Both give a success probability of \(0.853553\).
+
+
+%% ------------------------------------------------------------------
+\section{Analytic prediction}\label{sec:prediction}
+Using the Bell-state basis commonly used to describe superdense coding $\ket{00}=(\ket{\Phi^+}+\ket{\Phi^-})/\sqrt2$ and
+$\ket{11}=(\ket{\Phi^+}-\ket{\Phi^-})/\sqrt2$,
+\begin{equation}
+  \ket{R_\alpha}=A\ket{\Phi^+}+B\ket{\Phi^-},\qquad
+  A=\tfrac{\cos\alpha+\sin\alpha}{\sqrt2},\quad
+  B=\tfrac{\cos\alpha-\sin\alpha}{\sqrt2}.
+\end{equation}
+The decoder maps $\Phi^+\!\to\!\bitstr{00}$, $\Psi^+\!\to\!\bitstr{01}$,
+$\Phi^-\!\to\!\bitstr{10}$, $\Psi^-\!\to\!\bitstr{11}$, and Alice's Paulis move
+the Bell components accordingly~\cite{nielsen2010quantum,bennett1992}. For each sent message the decoded string is
+therefore the correct one with probability $A^2$ and the string with $b_0$
+flipped with probability $B^2$ (\cref{tab:pred}); all other strings have
+probability zero. Hence, for every message,
+\begin{equation}
+  P_{\mathrm{succ}}(\alpha)=A^2=\frac{1+\sin 2\alpha}{2},\qquad
+  P_{\mathrm{err}}(\alpha)=B^2=\frac{1-\sin 2\alpha}{2}.
+\end{equation}
+Only $b_0$ can be wrong: the $\ket{\Phi^-}$ component acts as a $Z$ error on
+Alice's qubit, and $Z$ toggles exactly the bit encoded by $Z^{b_0}$.
+
+\begin{table}[h]
+\centering\small
+\caption{Predicted decoded distribution for each message (nonzero entries only).}
+\label{tab:pred}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+Sent & Correct string, prob.\ $A^2$ & Wrong string, prob.\ $B^2$ & $\alpha=\pi/8$: $A^2,\;B^2$\\
+\midrule
+\bitstr{00} & \bitstr{00} & \bitstr{10} & 0.853553, 0.146447\\
+\bitstr{01} & \bitstr{01} & \bitstr{11} & 0.853553, 0.146447\\
+\bitstr{10} & \bitstr{10} & \bitstr{00} & 0.853553, 0.146447\\
+\bitstr{11} & \bitstr{11} & \bitstr{01} & 0.853553, 0.146447\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Special cases.}
+At $\alpha=\pi/8$: $2\alpha=\pi/4$, $P_{\mathrm{succ}}=(2+\sqrt2)/4=0.853553$; for $N=4000$ and message
+\bitstr{00} I expect about $3414$ counts of \bitstr{00} and $586$ of \bitstr{10}.
+At $\alpha=0$ the resource is the product state $\ket{00}$, so $P_{\mathrm{succ}}=1/2$ (the
+minimum): $b_1$ is still decoded correctly and $b_0$ is a coin flip.
+Since $\sin(2(\pi/2-\alpha))=\sin 2\alpha$, the angles $\alpha$ and $\pi/2-\alpha$ give the same
+$P_{\mathrm{succ}}$ (here $3\pi/8$ gives $0.853553$ too); $\alpha=\pi/2$ gives $1/2$
+again, and $\alpha=\pi/4$ (excluded) gives~$1$.
